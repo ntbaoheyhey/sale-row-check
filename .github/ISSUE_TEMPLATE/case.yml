@@ -1,0 +1,14 @@
+name: Sales import question
+description: Share a fictional example or ask a question about the sample.
+title: "[Import] "
+body:
+  - type: markdown
+    attributes:
+      value: "Public discussion only. Never paste credentials, customer details, real sale IDs or private links."
+  - type: textarea
+    id: question
+    attributes:
+      label: What should the example do?
+      placeholder: "For two fictional purchases of the same product, keep both sale IDs."
+    validations:
+      required: true
