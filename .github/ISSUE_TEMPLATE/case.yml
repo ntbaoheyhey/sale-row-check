@@ -4,7 +4,17 @@ title: "[Import] "
 body:
   - type: markdown
     attributes:
-      value: "Public discussion only. Never paste credentials, customer details, real sale IDs or private links."
+      value: "Public discussion only. Never paste credentials, customer details, real sale IDs, payment details, email addresses or private links. Chỉ dùng dữ liệu giả."
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Request type / Loại yêu cầu
+      description: This public form creates no obligation. An AI assistant may help review fictional examples.
+      options:
+        - Question or bug report / Hỏi hoặc báo lỗi
+        - Paid pilot inquiry with AI assistance / Hỏi về thử nghiệm có phí dùng AI
+    validations:
+      required: true
   - type: textarea
     id: question
     attributes:

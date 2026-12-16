@@ -71,3 +71,58 @@ test('invalid fields cannot silently become valid rows',()=>{
   assert.equal(prepare([{...sample,...patch}]).rejected.length,1)
  }
 })
+
+test('a late conflict also holds earlier identical retries in every order',()=>{
+ const a=sample,b={...sample,price:sample.price+1}
+ for (const rows of [[a,a,b],[a,b,a],[b,a,a]]){
+  const r=prepare(rows)
+  assert.deepEqual(r.held,[sample.id])
+  assert.deepEqual(r.rows,[])
+  assert.equal(r.duplicates,0)
+  assert.deepEqual(r.rejected,[1,2,3].map(row=>({row,reason:'Conflict'})))
+ }
+})
+test('a malformed sibling holds the entire ID but preserves an independent sale',()=>{
+ const invalid={...sample,price:-1},other={...sample,id:'different'}
+ for(const inputs of [[sample,other,invalid],[invalid,other,sample]]){
+  const r=prepare(inputs)
+  assert.deepEqual(r.rows,[clean(other)])
+  assert.deepEqual(r.held,[sample.id])
+  assert.deepEqual(r.rejected.map(x=>x.row),[1,3])
+  assert.equal(r.rejected.find(x=>x.reason==='Invalid raw price').row,inputs.indexOf(invalid)+1)
+ }
+})
+test('a synthetic test row sharing a real ID does not cause a conflict',()=>{
+ const r=prepare([sample,{...sample,test:true,price:-1},sample])
+ assert.deepEqual(r.held,[])
+ assert.deepEqual(r.rows,[clean(sample)])
+ assert.equal(r.duplicates,1)
+ assert.equal(r.test,1)
+})
+test('conflicting prices prevent a separate missing sale from being written',()=>{
+ const r=trial('conflict')
+ assert(r.paused && !r.ok)
+ assert.deepEqual(r.writes,[])
+ assert.equal(r.dest.length,3)
+ assert.deepEqual(r.check.inserts.map(x=>x[id]),['S-004'])
+ assert.deepEqual(r.prepared.rejected.map(x=>x.row),[2,5,6])
+ assert.equal(r.dest[1]['Price minor'],850)
+})
+test('a duplicate destination key and a missing ID can hide behind the right count',()=>{
+ const r=trial('double')
+ assert(r.paused && !r.ok)
+ assert.deepEqual(r.writes,[])
+ assert.equal(r.input.length,r.dest.length)
+ assert.deepEqual(r.check.blocked,['S-002'])
+ assert.deepEqual(r.check.inserts.map(x=>x[id]),['S-004'])
+ assert.deepEqual(r.check.unchanged,['S-001','S-003'])
+})
+test('all eight stored fields participate in the conflict check',()=>{
+ for(const patch of [{price:0},{product_id:'other'},{email:'other@example.com'},
+  {currency:'EUR'},{can_contact:false},{refunded:true},{created_at:'2026-11-03T11:59:59Z'}]){
+  const r=prepare([sample,sample,{...sample,...patch}])
+  assert.deepEqual(r.held,[sample.id])
+  assert.equal(r.rejected.length,3)
+ }
+ assert.equal(prepare([sample,{...sample,id:'x'}]).rows.length,2)
+})

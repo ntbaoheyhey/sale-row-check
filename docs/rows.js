@@ -41,22 +41,38 @@ globalThis.SaleRows = (() => {
   }
   const same = (a,b) => fields.every(k => a[k] === b[k])
   function prepare(sales) {
-    const found = new Map(), conflicts = new Set(), rejected=[]
-    let test=0, duplicates=0
-    for (const [i,s] of sales.entries()) {
+    // Classify an entire ID before counting retries. A conflicting last row
+    // must also quarantine exact repeats that arrived on earlier pages.
+    const groups = new Map(), rejected = [], rows = [], held = []
+    let test = 0, duplicates = 0
+    for (const [i,sale] of sales.entries()) {
+      let row, reason
       try {
-        const row=clean(s)
-        if(row===null){test++;continue}
-        const k=row[id]
-        if (conflicts.has(k)) {rejected.push({row:i+1,reason:'Conflict'});continue}
-        const old=found.get(k)
-        if(!old){found.set(k,{row,n:i+1});continue}
-        if(same(row,old.row)){duplicates++;continue}
-        found.delete(k); conflicts.add(k)
-        rejected.push({row:old.n,reason:'Conflict'},{row:i+1,reason:'Conflict'})
-      } catch(e){rejected.push({row:i+1,reason:e.message})}
+        row = clean(sale)
+        if (row === null) { test++; continue }
+      } catch (error) {
+        reason = error.message
+      }
+      let k
+      try { k = key(sale?.id, 'sale') }
+      catch { rejected.push({row:i+1, reason}); continue }
+      if (!groups.has(k)) groups.set(k, [])
+      groups.get(k).push({data:row, position:i+1, reason})
     }
-    return {rows:[...found.values()].map(x=>x.row),rejected,duplicates,test}
+    for (const [k, group] of groups) {
+      const first = group[0].data
+      if (group.some(entry => !entry.data || !same(entry.data, first))) {
+        held.push(k)
+        for (const item of group) {
+          rejected.push({row:item.position, reason:item.reason || 'Conflict'})
+        }
+        continue
+      }
+      rows.push(first)
+      duplicates += group.length - 1
+    }
+    rejected.sort((a,b) => a.row-b.row)
+    return {rows,rejected,duplicates,test,held}
   }
   function compare(rows, target) {
     const index=new Map(),dup=new Set(), inserts=[], updates=[], unchanged=[], blocked=[]

@@ -20,7 +20,7 @@ section{background:white;border:1px solid #d6dcdf;border-radius:17px;box-shadow:
 details{margin:18px 0;padding:0 2px}summary{font-size:15px;color:#244c6c;font-weight:600;cursor:pointer}pre{background:#182d41;color:#f6fbff;white-space:pre-wrap;overflow-wrap:anywhere;padding:15px;border-radius:12px;font-size:13px;line-height:1.5;max-height:380px;overflow:auto}
 a{color:#1b506e;text-underline-offset:3px}footer{border-top:1px solid #d0d9dd;margin-top:18px;padding-top:15px;font-size:14px}.foot{font-size:14px;max-width:93ch;padding-top:2px}.bar p{max-width:65ch;font-size:14px}
 @media(max-width:835px){.top{padding:18px 16px 0}.table{padding:0 16px 12px}th,td{padding:10px 5px;font-size:13px}.notice{padding:14px 16px}}
-@media(max-width:705px){main{padding:10px 0 30px}header{gap:5px;padding-bottom:12px}.buttons{display:grid;grid-template-columns:1fr 1fr}button{padding:8px;font-size:13px}.buttons button:last-child{grid-column:1/-1}.counters{grid-template-columns:1fr 1fr;gap:12px}.counter b{font-size:23px}.title{gap:8px}.title h2{font-size:19px}h1{margin-top:20px}table,tbody{display:block}thead{display:none}tr{border-radius:9px;border:1px solid #dce5e9;display:grid;grid-template-columns:1fr 1fr;margin-bottom:10px;padding:10px;gap:7px 10px}td,td:first-child,td:last-child{border:0;padding:0;text-align:left;white-space:normal;font-size:13px;overflow-wrap:anywhere}td:before{content:attr(data-label);color:#526b79;font:500 11px/1.65 -apple-system,BlinkMacSystemFont,sans-serif;display:block}td:nth-child(3){grid-column:1/-1}td:last-child{grid-column:1/-1}.notice{font-size:14px}.foot{font-size:13px}}
+@media(max-width:705px){main{padding:10px 0 30px}header{gap:5px;padding-bottom:12px}.buttons{display:grid;grid-template-columns:1fr 1fr}button{padding:8px;font-size:13px}.buttons button:last-child:nth-child(odd){grid-column:1/-1}.counters{grid-template-columns:1fr 1fr;gap:12px}.counter b{font-size:23px}.title{gap:8px}.title h2{font-size:19px}h1{margin-top:20px}table,tbody{display:block}thead{display:none}tr{border-radius:9px;border:1px solid #dce5e9;display:grid;grid-template-columns:1fr 1fr;margin-bottom:10px;padding:10px;gap:7px 10px}td,td:first-child,td:last-child{border:0;padding:0;text-align:left;white-space:normal;font-size:13px;overflow-wrap:anywhere}td:before{content:attr(data-label);color:#526b79;font:500 11px/1.65 -apple-system,BlinkMacSystemFont,sans-serif;display:block}td:nth-child(3){grid-column:1/-1}td:last-child{grid-column:1/-1}.notice{font-size:14px}.foot{font-size:13px}}
 </style></head>
 <body><main>
 <header><strong><span class="icon">✓</span>&nbsp; Sale Row Check</strong><span>Gumroad → Airtable &nbsp;·&nbsp; Synthetic data</span></header>
@@ -28,6 +28,7 @@ a{color:#1b506e;text-underline-offset:3px}footer{border-top:1px solid #d0d9dd;ma
 <p>Run a sample import, replay it, then simulate an incorrect write. Each scenario compares the resulting rows with the source, field by field. No sign-in or live account is involved.</p>
 <div class="buttons" aria-label="Run a scenario">
 <button data-mode="first">First import</button><button data-mode="repeat">Replay a sale</button><button data-mode="refund">Full refund</button><button data-mode="fault">Wrong amount</button><button data-mode="reject">Invalid &amp; test rows</button>
+<button data-mode="conflict">Conflicting prices</button><button data-mode="double">Duplicate in table</button>
 </div>
 <section>
 <div class="top">
@@ -40,6 +41,7 @@ a{color:#1b506e;text-underline-offset:3px}footer{border-top:1px solid #d0d9dd;ma
 <div class="bar"><details><summary>Inspect this run</summary><p>Simulated request batches, test exclusions and read-back differences.</p><pre id="trace"></pre></details><button id="download">Save check report ↓</button></div>
 <p class="foot">The match key is the sale ID. A repeat buyer can have several orders. Amounts retain their source currency and original price, even on a refunded row. This demo never sends follow-up emails.</p>
 <p class="foot">All data stays in memory. OpenAI Codex built and tested this simulation. A live integration still needs a seller-authorized test in a separate table.</p>
+<p class="foot"><a href="https://github.com/ntbaoheyhey/sale-row-check/issues/new?template=case.yml" rel="noreferrer">Ask about an import or report a mismatch</a> on GitHub. This is public. Use fictional rows only.</p>
 <footer><a href="https://github.com/ntbaoheyhey/sale-row-check" rel="noreferrer">Source and test instructions</a><a href="https://gumroad.com/api#sales" rel="noreferrer">Gumroad sales</a><a href="https://airtable.com/developers/web/api/update-multiple-records" rel="noreferrer">Airtable updates</a></footer>
 </main>
 <script src="rows.js"></script><script src="scenarios.js"></script>
@@ -51,18 +53,20 @@ const examples={
  repeat:['A repeated sale adds no rows','Four rows already exist. The input also contains a second copy of S-002.','One identical duplicate was collapsed. No new rows or changes were needed.'],
  refund:['One existing row changes','The source now marks sale S-002 as refunded. The original price remains 8.50 USD.','The status changed on S-002. The table still has four rows and the original sale ID is unchanged.'],
  fault:['The write appears to succeed','S-004 should be free. The simulated destination saves 0.35 EUR and returns a successful response.','The read-back check caught S-004. Expected 0.00 EUR, found 0.35 EUR. The run stays unverified until this is corrected.'],
- reject:['Two inputs need special handling','The source has four valid sales, one missing ID and one marked as a test.','The test row was skipped. The row without an ID was held for review. All four eligible rows still match.']
+ reject:['Two inputs need special handling','The source has four valid sales, one missing ID and one marked as a test.','The test row was skipped. The row without an ID was held for review. All four eligible rows still match.'],
+ conflict:['One ID has two prices','Three copies of S-002 disagree. Two list 8.50 USD and one lists 8.85 USD. The fourth sale is missing from the table.','All three copies of S-002 need review. The import paused before adding S-004. Confirm the original price and rerun the check.'],
+ double:['One sale occupies two rows','The table has four rows, but S-002 appears twice and S-004 is missing.','The duplicate key stopped all writes. Check both copies of S-002 before importing the missing sale. No row was deleted.']
 }
 let report
 function render(mode){
  const result=SaleDemo.trial(mode)
- const {input,prepared,planned,dest,writes,check,ok}=result
+ const {input,prepared,planned,dest,writes,check,ok,paused}=result
  for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode))
  const [label,description,summary]=examples[mode]
  $('title').textContent=label;$('status').textContent=ok?'✓ Verified':'Review required';$('status').className='tag'+(ok?'':' warn')
  $('explain').textContent=description
  $('counts').replaceChildren()
- for(const [text,n] of [['Source entries',input.length],['New rows',planned.inserts.length],['Updated rows',planned.updates.length],['Rows in table',dest.length]]){
+ for(const [text,n] of [['Source entries',input.length],['New rows',paused?0:planned.inserts.length],['Updated rows',paused?0:planned.updates.length],['Rows in table',dest.length]]){
   const e=document.createElement('div');e.className='counter'
   const num=document.createElement('b');num.textContent=n
   const note=document.createElement('small');note.textContent=text;e.append(num,note);$('counts').append(e)
@@ -70,20 +74,26 @@ function render(mode){
  const body=document.querySelector('tbody');body.replaceChildren()
  const labels=[...document.querySelectorAll('th')].map(k=>k.textContent)
  for(const row of dest){
-  const sid=row['Sale ID'];const bad=check.updates.some(x=>x.fields['Sale ID']===sid)
+  const sid=row['Sale ID'];const held=prepared.held.includes(sid), duplicate=check.blocked.includes(sid)
+  const bad=held || duplicate || check.updates.some(x=>x.fields['Sale ID']===sid)
   const tr=document.createElement('tr')
   if(bad)tr.className='wrong'
   else if(planned.updates.some(x=>x.fields['Sale ID']===sid))tr.className='touched'
   const price=(row.Currency==='JPY'?String(row['Price minor']):(row['Price minor']/100).toFixed(2))+' '+row.Currency
-  const values=[sid,row['Product ID'],row.Email,row['Sold UTC'].slice(0,16).replace('T',' '),price,row.Status,bad?'Mismatch':'Matched']
+  const values=[sid,row['Product ID'],row.Email,row['Sold UTC'].slice(0,16).replace('T',' '),price,row.Status,held?'Review price':duplicate?'Duplicate':bad?'Mismatch':'Matched']
   values.forEach((v,i)=>{const td=document.createElement('td');td.dataset.label=labels[i];td.textContent=v;if(i===6)td.className=bad?'fail':'mark';tr.append(td)})
   body.append(tr)
  }
  $('outcome').textContent=summary;$('outcome').className=ok?'notice':'notice warning'
- report={demo:'Synthetic rows only',mode,verified:ok,duplicates:prepared.duplicates,testRows:prepared.test,review:prepared.rejected,simulatedPatches:writes,expected:prepared.rows,readBack:dest,differences:check.updates,missing:check.inserts,duplicatesAtDestination:check.blocked}
+ report={demo:'Synthetic rows only',mode,verified:ok,duplicates:prepared.duplicates,testRows:prepared.test,review:prepared.rejected,heldSourceIDs:prepared.held,paused,simulatedPatches:writes,expected:prepared.rows,readBack:dest,differences:check.updates,missing:check.inserts,duplicatesAtDestination:check.blocked}
  $('trace').textContent=JSON.stringify(report,null,2)
 }
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>render(b.dataset.mode)
 $('download').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)+'\n'],{type:'application/json'}));a.download='synthetic-'+report.mode+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
-render('first')
+function openExample(){
+ const name=location.hash.slice(1)
+ render(Object.hasOwn(examples,name)?name:'first')
+}
+window.addEventListener('hashchange',openExample)
+openExample()
 </script></body></html>

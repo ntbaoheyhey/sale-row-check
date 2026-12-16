@@ -1,6 +1,6 @@
 # Sale Row Check
 
-[Run the five examples](https://ntbaoheyhey.github.io/sale-row-check/) or open `docs/index.html` locally. Select **Wrong amount** to see a successful simulated write that fails the independent comparison. **Inspect this run** shows the source projection, outgoing batches and resulting table. Download the JSON to check the differences yourself.
+[Run the seven examples](https://ntbaoheyhey.github.io/sale-row-check/) or open `docs/index.html` locally. Select **Wrong amount** to see a successful simulated write that fails the independent comparison. **Inspect this run** shows the source projection, outgoing batches and resulting table. Download the JSON to check the differences yourself.
 
 This is a free, self-contained test fixture for a Gumroad sales import into an Airtable-style table. OpenAI Codex built and tested it using fictional records. It makes no live API calls and collects no user data.
 
@@ -11,6 +11,10 @@ This is a free, self-contained test fixture for a Gumroad sales import into an A
 | Full refund | One status change, original price preserved |
 | Wrong amount | The destination reports success but stores 35 extra cents. The read-back comparison flags S-004 |
 | Invalid and test rows | One missing ID goes to review, one test record is excluded |
+| [Conflicting prices](https://ntbaoheyhey.github.io/sale-row-check/#conflict) | Two identical copies and a third price for the same ID. All three go to review and the batch stays unchanged |
+| [Duplicate in table](https://ntbaoheyhey.github.io/sale-row-check/#double) | The correct row count hides a duplicate sale and a missing sale. The simulator blocks the write |
+
+The importer groups rows by sale ID before counting retries. A malformed non-test row with a valid sale ID also holds every other row with that ID for review. The report preserves the row numbers, lists missing sales and distinguishes a blocked batch from a successful write with a mismatch.
 
 Run the checks in Node.js 22 or newer. No packages or accounts are needed.
 

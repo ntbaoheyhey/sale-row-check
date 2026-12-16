@@ -18,9 +18,15 @@ globalThis.SaleDemo = (() => {
     if (mode==='refund') input[1]={...b,refunded:true}
     if (mode==='fault'){dest=dest.slice(0,3); readbackFault=true}
     if (mode==='reject') input.push({...a,id:''},{...c,test:true})
-    if(!['first','repeat','refund','fault','reject'].includes(mode))throw Error('Unknown example')
+    if (mode==='conflict') {
+      input.push({...b}, {...b, price:885})
+      dest.pop()
+    }
+    if (mode==='double') dest[3]={...dest[1]}
+    if(!['first','repeat','refund','fault','reject','conflict','double'].includes(mode))throw Error('Unknown example')
     const prepared=prepare(input), planned=compare(prepared.rows,dest)
-    const writes=requests(planned)
+    const paused=prepared.rejected.length>0 || planned.blocked.length>0
+    const writes=paused?[]:requests(planned)
     // Simulated PATCH + separate read of the resulting table, all in memory.
     for (const call of writes) for(const item of call.records){
       const i=dest.findIndex(x=>x[id]===item.fields[id])
@@ -29,7 +35,7 @@ globalThis.SaleDemo = (() => {
     }
     if(readbackFault)dest.find(r=>r[id]==='S-004')['Price minor']=35
     const check=compare(prepared.rows,dest)
-    return {input,prepared,planned,dest,writes,check,ok:check.ok && !prepared.rejected.length}
+    return {input,prepared,planned,dest,writes,check,paused,ok:check.ok && !paused}
   }
   return Object.freeze({trial})
 })()
